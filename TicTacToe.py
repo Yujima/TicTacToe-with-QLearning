@@ -12,7 +12,12 @@ def start_game(side):
 
 def show_menu():
     game_frame.pack_forget()
+    train_menu_frame.pack_forget()
     menu_frame.pack(padx=40, pady=40)
+
+def show_train_menu():
+    menu_frame.pack_forget()
+    train_menu_frame.pack(padx=40, pady=40)
 
 def next_turn(row, column):
 
@@ -143,16 +148,25 @@ human = "X"
 bot = "O"
 player = "X"
 game_over = False
+input_alpha = StringVar()
+input_gamma = StringVar()
+input_episodes = StringVar()
 
 menu_frame = Frame(window)
 
 Label(menu_frame, text="Tic-Tac-Toe", font=('consolas', 40)).pack(pady=(0, 10))
-Label(menu_frame, text="Choose your side:", font=('consolas', 20)).pack(pady=15)
+Label(menu_frame, text="Choose your side :", font=('consolas', 20)).pack(pady=15)
 
 Button(menu_frame, text="Play as X", font=('consolas', 20), width=22,
        command=lambda: start_game("X")).pack(pady=5)
 Button(menu_frame, text="Play as O", font=('consolas', 20), width=22,
        command=lambda: start_game("O")).pack(pady=5)
+
+Label(menu_frame, text="Train Bot :", font=('consolas', 20)).pack(pady=15)
+
+Button(menu_frame, text="Train / Retrain Bot", font=('consolas', 20), width=22, 
+       command=show_train_menu).pack(pady=5)
+Button(menu_frame, text="View Bot Train Stat", font=('consolas', 20), width=22).pack(pady=5)
 
 menu_frame.pack(padx=40, pady=40)
 
@@ -168,6 +182,29 @@ Button(top_buttons, text="restart", font=('consolas', 20),
 Button(top_buttons, text="main menu", font=('consolas', 20),
        command=show_menu).pack(side="left", padx=5)
 
+train_menu_frame = Frame(window)
+
+Label(train_menu_frame, text="Tic-Tac-Toe Bot Training", font=('consolas', 40)).pack(pady=(0, 10))
+Label(train_menu_frame, text="Define Train Variable", font=('consolas', 20)).pack(pady=15)
+
+form = Frame(train_menu_frame)
+form.pack(pady=5)
+
+Label(form, text="Alpha (0-1)", font=('consolas', 16)).grid(row=0, column=0, sticky="w", pady=4)
+Entry(form, textvariable=input_alpha, font=('consolas', 16), width=10).grid(row=0, column=1, padx=10)
+
+Label(form, text="Gamma (0-1)", font=('consolas', 16)).grid(row=1, column=0, sticky="w", pady=4)
+Entry(form, textvariable=input_gamma, font=('consolas', 16), width=10).grid(row=1, column=1, padx=10)
+
+Label(form, text="Episodes", font=('consolas', 16)).grid(row=2, column=0, sticky="w", pady=4)
+Entry(form, textvariable=input_episodes, font=('consolas', 16), width=10).grid(row=2, column=1, padx=10)
+
+bottom_buttons = Frame(train_menu_frame)
+bottom_buttons.pack(side="bottom")
+Button(bottom_buttons, text="Cancel", font=('consolas', 20),
+       command=show_menu).pack(side="left", padx=5)
+Button(bottom_buttons, text="Start Train", font=('consolas', 20),
+       ).pack(side="left", padx=5)
 
 frame = Frame(game_frame)
 frame.pack()
