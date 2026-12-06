@@ -18,7 +18,7 @@ def next_turn(row, column):
 
     global player
 
-    if player != human:
+    if game_over or player != human:
         return
 
     if buttons[row][column]['text'] != "":
@@ -55,7 +55,7 @@ def place_mark(row, column):
 
 def bot_move():
 
-    if player != bot:
+    if game_over or player != bot:
         return
 
     board = "".join(buttons[r][c]['text'] or " "
@@ -120,9 +120,10 @@ def empty_spaces():
 
 def new_game():
 
-    global player
+    global player, game_over
 
     player = "X"
+    game_over = False
 
     label.config(text=player+" turn")
 
@@ -141,6 +142,7 @@ window.title("Tic-Tac-Toe")
 human = "X"
 bot = "O"
 player = "X"
+game_over = False
 
 menu_frame = Frame(window)
 
