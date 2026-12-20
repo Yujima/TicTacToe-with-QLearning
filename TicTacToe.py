@@ -5,7 +5,8 @@ import json
 from Agent import QAgent
 from GameRule import LINES
 from Training import (train_episode_steps, test_game_steps, count_reachable_states,
-                      evaluate, random_move, minimax_move)
+                      evaluate, random_move, minimax_move,
+                      epsilon_for, EPS_START, EPS_END)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 Q_FILE = os.path.join(BASE_DIR, "q_table.pkl")
@@ -75,7 +76,6 @@ def show_menu():
 def show_train_menu():
 
     menu_frame.pack_forget()
-    train_status.config(text="Bot knows " + str(len(bot_agent.q)) + " states")
     train_menu_frame.pack(padx=40, pady=40)
 
 def show_stats():
@@ -95,6 +95,8 @@ def save_stats():
     stats = {
         "alpha": bot_agent.alpha,
         "gamma": bot_agent.gamma,
+        "epsilon_start": EPS_START,
+        "epsilon_end": EPS_END,
         "episodes": train_total,
         "states": len(bot_agent.q),
         "training": dict(tally),
@@ -118,11 +120,15 @@ def stats_text():
         if "training" not in s:
             return "These results are from an older version.\nTrain the bot again."
         t, r, p = s["training"], s["vs_random"], s["vs_perfect"]
+        eps = ""
+        if "epsilon_start" in s:
+            eps = ("Epsilon:         " + str(s["epsilon_start"]) + " -> " +
+                   str(s["epsilon_end"]) + "\n")
         return ("Episodes:        " + str(s["episodes"]) + "\n"
                 "Alpha:           " + str(s["alpha"]) + "\n"
-                "Gamma:           " + str(s["gamma"]) + "\n"
+                "Gamma:           " + str(s["gamma"]) + "\n" + eps +
                 "States learned:  " + str(s["states"]) + "\n\n"
-                "Training games (random moves)\n"
+                "Training games (self-play)\n"
                 "  X wins " + str(t["X"]) + " | O wins " + str(t["O"]) +
                 " | Draws " + str(t["draw"]) + "\n\n"
                 "Bot vs random player (" + str(s["test_games"]) + " games)\n"
@@ -341,6 +347,7 @@ def new_episode():
 
     global episode_gen, episode_moves
 
+    bot_agent.epsilon = epsilon_for(train_done, train_total)
     episode_gen = train_episode_steps(bot_agent)
     episode_moves = []
 
@@ -393,6 +400,7 @@ def finish_training():
     global training
 
     training = False
+    bot_agent.epsilon = 0.0
     if not curve_points or curve_points[-1]["episodes"] != train_done:
         record_point(train_done)
     bot_agent.save(Q_FILE)
@@ -511,6 +519,7 @@ def stop_training():
 
     if train_done == 0:
         training = False
+        bot_agent.epsilon = 0.0
         if os.path.exists(Q_FILE):
             try:
                 bot_agent.load(Q_FILE)
@@ -586,7 +595,9 @@ def refresh_live():
     global curve_drawn
 
     if training:
-        live_status.config(text="Episode " + str(train_done) + " / " + str(train_total))
+        pct = round(epsilon_for(train_done, train_total) * 100)
+        live_status.config(text="Episode " + str(train_done) + " / " + str(train_total) +
+                                "   random-move chance: " + str(pct) + "%")
     elif evaluating:
         key, label, _, games = EVAL_STAGES[min(eval_stage, len(EVAL_STAGES) - 1)]
         live_status.config(text="Testing vs " + label + ": game " +

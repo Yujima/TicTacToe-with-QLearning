@@ -4,13 +4,22 @@ from functools import lru_cache
 from Agent import QAgent
 from GameRule import EMPTY, legal_moves, other, play, view, winner
 
+EPS_START = 1.0
+EPS_END = 0.05
+DECAY_SHARE = 0.8
+
+def epsilon_for(episode, total, eps_start=EPS_START, eps_end=EPS_END):
+
+    frac = min(1.0, episode / (DECAY_SHARE * total))
+    return eps_start + (eps_end - eps_start) * frac
+
 def train_episode_steps(agent, detail=True):
     
     board, player = EMPTY, "X"
     while True:
         state = view(board, player)
         q_before = list(agent.q.get(state) or [0.0] * 9) if detail else None
-        move = random.choice(legal_moves(board))
+        move = agent.choose(board, player, explore=True)
         nxt = play(board, move, player)
         won = winner(nxt) is not None
         done = won or " " not in nxt
@@ -35,10 +44,13 @@ def train_episode(agent):
     for _ in train_episode_steps(agent, detail=False):
         pass
 
-def train(agent, episodes):
+def train(agent, episodes, start=0, total=None):
 
-    for _ in range(episodes):
+    total = total or episodes
+    for ep in range(start, start + episodes):
+        agent.epsilon = epsilon_for(ep, total)
         train_episode(agent)
+    agent.epsilon = 0.0
 
 def random_move(board, player):
 
@@ -124,7 +136,7 @@ if __name__ == "__main__":
     agent = QAgent(alpha=0.3, gamma=1.0)
     print(f"{'episodes':>8} | {'vs random (W/D/L)':>18} | {'vs perfect (W/D/L)':>18}")
     for done in range(0, TOTAL, STEP):
-        train(agent, STEP)
+        train(agent, STEP, start=done, total=TOTAL)
         r = evaluate(agent, random_move, 400)
         m = evaluate(agent, minimax_move, 200)
         print(f"{done + STEP:>8} | {r['win']:>5}/{r['draw']:>4}/{r['loss']:>4}"
